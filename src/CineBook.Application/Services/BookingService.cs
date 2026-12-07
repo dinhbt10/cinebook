@@ -1,6 +1,7 @@
 using CineBook.Application.Abstractions;
 using CineBook.Application.Common;
 using CineBook.Application.Dtos;
+using CineBook.Domain.Common;
 using CineBook.Domain.Entities;
 using CineBook.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -80,6 +81,10 @@ public class BookingService(
         var bookable = CheckBookable(showtime, now);
         if (!bookable.Succeeded)
             return Result<BookingDto>.Fail(bookable.ErrorCode!, bookable.Error!);
+
+        var audience = await CheckAudienceAsync(userId, showtime, ct);
+        if (!audience.Succeeded)
+            return Result<BookingDto>.Fail(audience.ErrorCode!, audience.Error!);
 
         var holdExpires = now.AddMinutes(_opt.HoldMinutes);
 
@@ -165,18 +170,69 @@ public class BookingService(
         return Result.Ok();
     }
 
+    // Kiểm tra khán giả có được xem suất này không, theo phân loại phim và giờ chiếu (Luật Điện ảnh).
+    // Gọi ở cả bước chọn ghế lẫn bước giữ ghế để không lách được qua API.
+    public async Task<Result> CheckAudienceAsync(Guid userId, Guid showtimeId, CancellationToken ct = default)
+    {
+        var showtime = await db.Showtimes.AsNoTracking().Include(s => s.Movie)
+            .FirstOrDefaultAsync(s => s.Id == showtimeId, ct);
+        if (showtime is null)
+            return Result.Fail("SHOWTIME_NOT_FOUND", "Không tìm thấy suất chiếu.");
+        return await CheckAudienceAsync(userId, showtime, ct);
+    }
+
+    private async Task<Result> CheckAudienceAsync(Guid userId, Showtime showtime, CancellationToken ct)
+    {
+        var birthDate = await db.Users.Where(u => u.Id == userId)
+            .Select(u => u.BirthDate).FirstOrDefaultAsync(ct);
+        return CheckAudience(birthDate, showtime.Movie.AgeRating, showtime.StartsAtUtc, showtime.EndsAtUtc);
+    }
+
+    public static Result CheckAudience(DateOnly? birthDate, AgeRating rating, DateTime startsAtUtc, DateTime endsAtUtc)
+    {
+        var startsLocal = startsAtUtc.AddHours(VnOffsetHours);
+        var endsLocal = endsAtUtc.AddHours(VnOffsetHours);
+
+        if (birthDate is null)
+        {
+            return AgePolicy.NeedsBirthDate(rating)
+                ? Result.Fail("BIRTHDATE_REQUIRED",
+                    $"Phim {rating} giới hạn độ tuổi. Vui lòng cập nhật ngày sinh trước khi đặt vé.")
+                : Result.Ok();
+        }
+
+        var age = AgePolicy.AgeOn(birthDate.Value, DateOnly.FromDateTime(startsLocal));
+        if (!AgePolicy.CanWatch(rating, age))
+            return Result.Fail("AGE_RESTRICTED",
+                $"Phim {rating} chỉ dành cho khán giả từ đủ {AgePolicy.MinimumAge(rating)} tuổi. " +
+                $"Tài khoản của bạn chưa đủ tuổi để đặt vé phim này.");
+
+        if (!AgePolicy.EndsBeforeCurfew(age, startsLocal, endsLocal))
+            return Result.Fail("AGE_CURFEW",
+                $"Khán giả dưới {(age < AgePolicy.ChildAge ? AgePolicy.ChildAge : AgePolicy.TeenAge)} tuổi chỉ được xem " +
+                $"suất chiếu kết thúc trước {AgePolicy.CurfewHour(age)} giờ. Vui lòng chọn suất sớm hơn.");
+
+        return Result.Ok();
+    }
+
+    private const int VnOffsetHours = 7;
+
     // Khoá tạm một ghế ngay khi khách bấm chọn ở bước chọn ghế (chưa có đơn, BookingId = NULL),
     // để người khác thấy ghế đã có người giữ. Hết expiresAtUtc thì ghế tự coi là trống.
     public async Task<Result> SelectSeatAsync(
         Guid userId, Guid showtimeId, Guid seatId, DateTime expiresAtUtc, CancellationToken ct = default)
     {
-        var showtime = await db.Showtimes.AsNoTracking().FirstOrDefaultAsync(s => s.Id == showtimeId, ct);
+        var showtime = await db.Showtimes.AsNoTracking().Include(s => s.Movie)
+            .FirstOrDefaultAsync(s => s.Id == showtimeId, ct);
         if (showtime is null)
             return Result.Fail("SHOWTIME_NOT_FOUND", "Không tìm thấy suất chiếu.");
 
         var now = clock.UtcNow;
         var bookable = CheckBookable(showtime, now);
         if (!bookable.Succeeded) return bookable;
+
+        var audience = await CheckAudienceAsync(userId, showtime, ct);
+        if (!audience.Succeeded) return audience;
 
         var mine = await db.ShowtimeSeats.CountAsync(x => x.ShowtimeId == showtimeId
             && x.SeatId != seatId

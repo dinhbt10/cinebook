@@ -56,6 +56,27 @@ public class BookingController : Controller
             return View("LoginRequired");
         }
 
+        var audience = await _bookings.CheckAudienceAsync(userId.Value, id);
+        if (!audience.Succeeded)
+        {
+            await ReleaseSelectionAsync(id);
+            var info = await _context.Showtimes
+                .Where(s => s.Id == id)
+                .Select(s => new AgeGateViewModel
+                {
+                    ShowtimeId = s.Id,
+                    MovieId = s.MovieId,
+                    MovieTitle = s.Movie.Title,
+                    AgeRating = s.Movie.AgeRating,
+                    StartsAtUtc = s.StartsAtUtc,
+                })
+                .FirstAsync();
+            info.Code = audience.ErrorCode!;
+            info.Message = audience.Error!;
+            info.Error = TempData["Error"] as string;
+            return View(audience.ErrorCode == "BIRTHDATE_REQUIRED" ? "BirthDateRequired" : "AgeRestricted", info);
+        }
+
         var model = new BookingPageViewModel();
         model.SeatMap = seatMap.Value!;
         model.Combos = await LoadCombosAsync();

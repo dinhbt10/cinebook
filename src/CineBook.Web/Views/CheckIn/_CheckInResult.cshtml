@@ -52,7 +52,12 @@
             {
                 <div>
                     <dt class="text-[11px] uppercase tracking-wide text-faint">Phim</dt>
-                    <dd class="mt-0.5 font-medium text-cream">@Model.MovieTitle</dd>
+                    <dd class="mt-0.5 font-medium text-cream">@Model.MovieTitle
+                        @if (!string.IsNullOrEmpty(Model.AgeRating))
+                        {
+                            <span class="@Ui.Badge(Ui.RatingTone.TryGetValue(Model.AgeRating, out var rt) ? rt : "outline", "ml-1")">@Model.AgeRating</span>
+                        }
+                    </dd>
                 </div>
             }
             @if (!string.IsNullOrEmpty(Model.RoomName))

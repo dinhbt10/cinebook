@@ -90,3 +90,15 @@ public class TicketQrItem
     public TicketDto Ticket { get; set; } = null!;
     public string Svg { get; set; } = "";
 }
+
+public class AgeGateViewModel
+{
+    public Guid ShowtimeId { get; set; }
+    public Guid MovieId { get; set; }
+    public string MovieTitle { get; set; } = "";
+    public CineBook.Domain.Enums.AgeRating AgeRating { get; set; }
+    public DateTime StartsAtUtc { get; set; }
+    public string Code { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string? Error { get; set; }
+}

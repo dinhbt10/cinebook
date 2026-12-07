@@ -40,7 +40,20 @@ public class ValidationTests
     [Fact]
     public void Register_accepts_valid_data_without_phone()
     {
-        var model = new RegisterViewModel { FullName = "Nguyễn Văn A", Email = "a@b.vn", Password = "123456" };
+        var model = new RegisterViewModel
+        {
+            FullName = "Nguyễn Văn A", Email = "a@b.vn", Password = "123456",
+            BirthDate = new DateOnly(2000, 1, 1), AcceptDataPolicy = true
+        };
         Assert.Empty(Validate(model));
+    }
+
+    [Fact]
+    public void Register_requires_birth_date_and_data_consent()
+    {
+        var model = new RegisterViewModel { FullName = "Nguyễn Văn A", Email = "a@b.vn", Password = "123456" };
+        var errors = Validate(model);
+        Assert.Contains(errors, e => e.ErrorMessage == "Vui lòng nhập ngày sinh.");
+        Assert.Contains(errors, e => e.ErrorMessage == "Bạn cần đồng ý với chính sách xử lý dữ liệu cá nhân.");
     }
 }

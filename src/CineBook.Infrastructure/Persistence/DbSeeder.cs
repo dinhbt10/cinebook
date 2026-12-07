@@ -58,7 +58,12 @@ public class DbSeeder(
             NewUser("admin@cinebook.vn", "Quản trị hệ thống", UserRole.Admin),
             NewUser("manager@cinebook.vn", "Quản lý rạp Cầu Giấy", UserRole.CinemaManager, cgvHaNoi.Id),
             NewUser("staff@cinebook.vn", "Nhân viên soát vé", UserRole.Staff, cgvHaNoi.Id),
-            NewUser("khach@gmail.com", "Nguyễn Văn Khách", UserRole.Customer));
+            NewUser("khach@gmail.com", "Nguyễn Văn Khách", UserRole.Customer),
+            // Tài khoản trẻ em để demo chặn phim theo độ tuổi (luôn 10 tuổi so với ngày tạo dữ liệu).
+            NewUser("be@gmail.com", "Nguyễn Bé Na", UserRole.Customer, null,
+                DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-10)),
+            NewUser("teen@gmail.com", "Trần Minh Tuấn", UserRole.Customer, null,
+                DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-14)));
 
         var genres = new[] { "Hành động", "Hài", "Kinh dị", "Tình cảm", "Hoạt hình", "Khoa học viễn tưởng" }
             .Select(n => new Genre { Name = n, Slug = Slugify(n) }).ToArray();
@@ -373,12 +378,15 @@ public class DbSeeder(
         logger.LogInformation("Đã tạo {Count} đơn đặt vé mẫu", bookingCount);
     }
 
-    private User NewUser(string email, string name, UserRole role, Guid? cinemaId = null) => new()
+    private User NewUser(string email, string name, UserRole role, Guid? cinemaId = null,
+        DateOnly? birthDate = null) => new()
     {
         Email = email,
         FullName = name,
         Role = role,
         CinemaId = cinemaId,
+        BirthDate = birthDate ?? new DateOnly(1995, 5, 20),
+        DataConsentAtUtc = DateTime.UtcNow,
         EmailVerified = true,
         PasswordHash = hasher.Hash(DefaultPassword)
     };

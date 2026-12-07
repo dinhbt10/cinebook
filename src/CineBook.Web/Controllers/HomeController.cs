@@ -20,6 +20,11 @@ public class HomeController : Controller
         _showtimes = showtimes;
     }
 
+    public IActionResult Privacy()
+    {
+        return View();
+    }
+
     public async Task<IActionResult> Index()
     {
         var model = new HomeViewModel();

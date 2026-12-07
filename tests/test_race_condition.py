@@ -27,7 +27,8 @@ tokens = []
 for i in range(N):
     email = f"race{i}@test.vn"
     call("POST", "/api/auth/register",
-         {"email": email, "password": "123456", "fullName": f"Người thử {i}", "phone": None})
+         {"email": email, "password": "123456", "fullName": f"Người thử {i}", "phone": None,
+          "birthDate": "1995-01-01", "acceptDataPolicy": True})
     tokens.append(login(email))
 
 admin = login("admin@cinebook.vn")

@@ -1,0 +1,25 @@
+@model AgeGateViewModel
+@{
+    var rating = Model.AgeRating.ToString();
+    var tone = Ui.RatingTone.TryGetValue(rating, out var t) ? t : "outline";
+    var curfew = Model.Code == "AGE_CURFEW";
+}
+<div class="mx-auto max-w-md px-4 py-20 text-center">
+    @Html.Icon(curfew ? "timer" : "shield-alert", 40, "mx-auto mb-4 text-velvet-400")
+    <h1 class="mb-2 font-display text-2xl font-extrabold">@(curfew ? "Suất chiếu quá muộn" : "Chưa đủ tuổi xem phim này")</h1>
+    <p class="mb-2 text-sm text-faint">
+        <strong class="text-cream">@Model.MovieTitle</strong>
+        <span class="@Ui.Badge(tone)">@rating</span>
+        · @Fmt.FullDateTime(Model.StartsAtUtc)
+    </p>
+    <p class="mb-6 text-sm text-muted">@Model.Message</p>
+    <div class="flex flex-wrap justify-center gap-3">
+        <a asp-controller="Movies" asp-action="Details" asp-route-id="@Model.MovieId" asp-fragment="lich-chieu" class="@Ui.Button(curfew ? "primary" : "secondary")">
+            @(curfew ? "Chọn suất khác" : "Quay lại trang phim")
+        </a>
+        @if (!curfew)
+        {
+            <a asp-controller="Movies" asp-action="Index" class="@Ui.Button()">Xem phim phù hợp</a>
+        }
+    </div>
+</div>

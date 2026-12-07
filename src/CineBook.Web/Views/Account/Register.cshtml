@@ -27,11 +27,29 @@
                     <span class="@Ui.Hint peer-[.input-validation-error]:hidden">Không bắt buộc</span>
                 </label>
                 <label class="flex flex-col gap-1.5">
+                    <span class="@Ui.Label">Ngày sinh</span>
+                    <input asp-for="BirthDate" type="date" max="@Fmt.Iso(Fmt.VnToday)" class="@Ui.Input("peer")" />
+                    <span asp-validation-for="BirthDate" class="@Ui.FieldError empty:hidden"></span>
+                    <span class="@Ui.Hint peer-[.input-validation-error]:hidden">Dùng để áp dụng phân loại phim theo độ tuổi (P, K, T13, T16, T18). Không tự sửa được sau khi đăng ký.</span>
+                </label>
+                <label class="flex flex-col gap-1.5">
                     <span class="@Ui.Label">Mật khẩu</span>
                     <input asp-for="Password" autocomplete="new-password" placeholder="••••••" class="@Ui.Input("peer")" />
                     <span asp-validation-for="Password" class="@Ui.FieldError empty:hidden"></span>
                     <span class="@Ui.Hint peer-[.input-validation-error]:hidden">Ít nhất 6 ký tự</span>
                 </label>
+                <div class="flex flex-col gap-1.5">
+                    <label class="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted">
+                        <input type="checkbox" name="AcceptDataPolicy" value="true" required
+                               @(Model.AcceptDataPolicy ? "checked" : "") class="mt-1 h-4 w-4 shrink-0 accent-brand-500" />
+                        <span>
+                            Tôi đồng ý để CineBook thu thập và xử lý họ tên, email, số điện thoại, ngày sinh và lịch sử giao dịch
+                            nhằm đặt vé, thanh toán và áp dụng phân loại phim, theo
+                            <a asp-controller="Home" asp-action="Privacy" target="_blank" class="text-brand-400 hover:underline">Chính sách bảo vệ dữ liệu cá nhân</a>.
+                        </span>
+                    </label>
+                    <span asp-validation-for="AcceptDataPolicy" class="@Ui.FieldError empty:hidden"></span>
+                </div>
                 <button type="submit" class="@Ui.Button("primary", "lg")">Đăng ký</button>
             </form>
 

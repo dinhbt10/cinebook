@@ -11,6 +11,19 @@ public static class ApiExtensions
             ? id
             : throw new UnauthorizedAccessException("Token không chứa mã người dùng.");
 
+    public const string BirthDateClaim = "birthdate";
+
+    public static DateOnly? BirthDate(this ClaimsPrincipal user) =>
+        DateOnly.TryParseExact(user.FindFirstValue(BirthDateClaim), "yyyy-MM-dd", out var d) ? d : null;
+
+    // Tuổi của người đang đăng nhập tại ngày cho trước (giờ VN); null nếu chưa đăng nhập hoặc chưa khai ngày sinh.
+    public static int? AgeOn(this ClaimsPrincipal user, DateOnly date)
+    {
+        if (user.Identity?.IsAuthenticated != true) return null;
+        var birth = user.BirthDate();
+        return birth == null ? null : Domain.Common.AgePolicy.AgeOn(birth.Value, date);
+    }
+
     public static Guid? CinemaId(this ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirstValue("cinema_id"), out var id) ? id : null;
 
@@ -35,7 +48,8 @@ public static class ApiExtensions
                 or "CINEMA_NOT_FOUND" or "TXN_NOT_FOUND" => StatusCodes.Status404NotFound,
             "SEATS_TAKEN" or "SHOWTIME_OVERLAP" or "PROMO_CODE_TAKEN" => StatusCodes.Status409Conflict,
             "INVALID_CREDENTIALS" or "BAD_SIGNATURE" => StatusCodes.Status401Unauthorized,
-            "ACCOUNT_LOCKED" or "FORBIDDEN_CINEMA" => StatusCodes.Status403Forbidden,
+            "ACCOUNT_LOCKED" or "FORBIDDEN_CINEMA" or "AGE_RESTRICTED" or "AGE_CURFEW" or "BIRTHDATE_LOCKED"
+                => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         };
 

@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"] = "Chính sách bảo vệ dữ liệu cá nhân";
+    var sections = new (string Title, string[] Items)[]
+    {
+        ("Dữ liệu chúng tôi thu thập", new[]
+        {
+            "Họ và tên, email, số điện thoại (không bắt buộc) và ngày sinh khi bạn tạo tài khoản.",
+            "Lịch sử đặt vé và giao dịch thanh toán: suất chiếu, ghế, bắp nước, mã giảm giá, số tiền, thời điểm thanh toán.",
+            "CineBook không lưu số thẻ ngân hàng. Việc thanh toán do cổng thanh toán (VNPay) xử lý.",
+        }),
+        ("Mục đích xử lý", new[]
+        {
+            "Tạo và quản lý tài khoản, đặt vé, xuất vé điện tử có mã QR và soát vé tại rạp.",
+            "Dùng ngày sinh để áp dụng phân loại phim theo độ tuổi (P, K, T13, T16, T18) và giới hạn giờ chiếu cho khán giả dưới 16 tuổi, theo Luật Điện ảnh.",
+            "Đối soát, hoàn tiền và lưu chứng từ giao dịch điện tử theo Luật Giao dịch điện tử.",
+        }),
+        ("Quyền của bạn", new[]
+        {
+            "Được biết, truy cập và yêu cầu chỉnh sửa dữ liệu của mình. Riêng ngày sinh, muốn sửa thì liên hệ rạp kèm giấy tờ tùy thân.",
+            "Được rút lại sự đồng ý hoặc yêu cầu xóa tài khoản. Dữ liệu giao dịch vẫn được lưu trong thời hạn pháp luật yêu cầu.",
+            "Được khiếu nại nếu dữ liệu bị xử lý sai mục đích.",
+        }),
+        ("Bảo vệ dữ liệu", new[]
+        {
+            "Mật khẩu được băm, không lưu dạng văn bản thường. Kết nối cơ sở dữ liệu bắt buộc SSL.",
+            "Chỉ nhân viên có vai trò phù hợp mới xem được dữ liệu cần cho công việc (ví dụ nhân viên soát vé chỉ thấy thông tin vé).",
+            "Không bán hay chia sẻ dữ liệu cho bên thứ ba vì mục đích quảng cáo.",
+        }),
+    };
+}
+<div class="mx-auto max-w-3xl px-4 py-14">
+    <h1 class="mb-2 font-display text-3xl font-extrabold">Chính sách bảo vệ dữ liệu cá nhân</h1>
+    <p class="mb-8 text-sm text-faint">Áp dụng theo Luật Bảo vệ dữ liệu cá nhân 2025 và Luật Giao dịch điện tử 2023.</p>
+    <div class="flex flex-col gap-5">
+        @foreach (var part in sections)
+        {
+            <section class="surface p-6">
+                <h2 class="mb-3 text-lg font-bold">@part.Title</h2>
+                <ul class="flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-muted">
+                    @foreach (var item in part.Items)
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+</div>

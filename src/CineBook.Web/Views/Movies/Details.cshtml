@@ -11,6 +11,10 @@
     var day = "flex min-w-17 shrink-0 flex-col items-center gap-0.5 rounded-xl border px-3.5 py-2.5 transition-all";
     var dayOn = day + " border-brand-500 bg-brand-500 text-on-brand shadow-[0_8px_24px_-10px_rgba(229, 9, 20,.7)]";
     var dayOff = day + " border-ink-700 text-muted hover:border-ink-600 hover:bg-ink-850 hover:text-cream";
+    var minAge = AgeGate.MinimumAge(movie.AgeRating);
+    var viewerAge = User.AgeOn(Fmt.VnToday);
+    var blocked = viewerAge != null && viewerAge < minAge;
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 <div>
     <section class="on-dark relative isolate overflow-hidden border-b border-ink-800">
@@ -55,7 +59,39 @@
                     }
                 </div>
 
-                <p class="text-[12.5px] text-faint">@(Fmt.AgeRatingLabel.TryGetValue(movie.AgeRating, out var ageLabel) ? ageLabel : "")</p>
+                @if (blocked)
+                {
+                    <div role="alert" class="flex max-w-2xl items-start gap-3 rounded-xl border border-velvet-500/40 bg-velvet-950/90 px-4 py-3 text-[13px] text-velvet-400">
+                        @Html.Icon("shield-alert", 16, "mt-0.5 shrink-0")
+                        <span>
+                            <strong>Phim @movie.AgeRating — chưa phù hợp với độ tuổi của bạn.</strong>
+                            @CineBook.Domain.Common.AgePolicy.Describe(AgeGate.Parse(movie.AgeRating))
+                            Bạn vẫn xem được thông tin và trailer, nhưng không đặt được vé.
+                        </span>
+                    </div>
+                }
+                else
+                {
+                    <div class="flex max-w-2xl items-start gap-2.5 rounded-xl border border-ink-700/80 bg-ink-900/70 px-4 py-3 text-[12.5px] text-muted backdrop-blur">
+                        @Html.Icon("info", 15, "mt-0.5 shrink-0 text-brand-400")
+                        <span>
+                            <strong class="text-cream">@(Fmt.AgeRatingLabel.TryGetValue(movie.AgeRating, out var ageLabel) ? ageLabel : movie.AgeRating).</strong>
+                            @CineBook.Domain.Common.AgePolicy.Describe(AgeGate.Parse(movie.AgeRating))
+                            @if (minAge > 0)
+                            {
+                                <text>Khi soát vé, rạp có thể yêu cầu xuất trình CCCD hoặc giấy tờ tùy thân. Khán giả không đủ tuổi sẽ bị từ chối vào phòng chiếu.</text>
+                            }
+                            else if (movie.AgeRating == "K")
+                            {
+                                <text>Trẻ dưới 13 tuổi phải đi cùng cha mẹ hoặc người giám hộ.</text>
+                            }
+                            @if (signedIn && viewerAge == null && minAge > 0)
+                            {
+                                <text>Bạn sẽ được yêu cầu khai báo ngày sinh khi đặt vé.</text>
+                            }
+                        </span>
+                    </div>
+                }
 
                 <dl class="grid gap-x-8 gap-y-2.5 text-[13px] sm:grid-cols-2">
                     @foreach (var item in meta.Where(x => !string.IsNullOrEmpty(x.Value)))
@@ -81,9 +117,16 @@
                 }
 
                 <div class="mt-1 flex flex-wrap gap-3">
-                    <a href="#lich-chieu">
-                        <button type="button" class="@Ui.Button("primary", "lg")">@Html.Icon("ticket", 16) Chọn suất chiếu</button>
-                    </a>
+                    @if (blocked)
+                    {
+                        <button type="button" disabled class="@Ui.Button("secondary", "lg", "cursor-not-allowed opacity-60")">@Html.Icon("lock", 16) Chưa đủ @minAge tuổi</button>
+                    }
+                    else
+                    {
+                        <a href="#lich-chieu">
+                            <button type="button" class="@Ui.Button("primary", "lg")">@Html.Icon("ticket", 16) Chọn suất chiếu</button>
+                        </a>
+                    }
                     @if (hasTrailer)
                     {
                         <button type="button" data-trailer="@movie.TrailerUrl" data-title="@movie.Title" class="@Ui.Button("secondary", "lg")">
@@ -134,6 +177,30 @@
     </section>
 
     <partial name="_TrailerModal" />
+
+    @if (minAge > 0 && !blocked)
+    {
+        <div id="age-confirm" data-modal style="background: var(--color-scrim); display: none"
+             class="fixed inset-0 z-50 items-start justify-center overflow-y-auto p-4 backdrop-blur-sm">
+            <div role="alertdialog" aria-modal="true" aria-labelledby="age-confirm-title" class="surface my-16 w-full max-w-md animate-rise p-6">
+                <div class="mb-4 flex items-center gap-3">
+                    <span class="@Ui.Badge(Ui.RatingTone.TryGetValue(movie.AgeRating, out var rt) ? rt : "outline", "text-base px-3 py-1")">@movie.AgeRating</span>
+                    <h3 id="age-confirm-title" class="text-lg font-bold">Xác nhận độ tuổi</h3>
+                </div>
+                <p class="mb-3 text-sm leading-relaxed text-muted">
+                    <strong class="text-cream">@movie.Title</strong> là phim dành cho khán giả <strong class="text-cream">từ đủ @minAge tuổi trở lên</strong>.
+                </p>
+                <p class="mb-6 text-[13px] leading-relaxed text-faint">
+                    Vui lòng mang CCCD hoặc giấy tờ tùy thân có ảnh khi tới rạp. Theo quy định, rạp từ chối phục vụ
+                    khán giả không đủ tuổi kể cả khi đã mua vé.
+                </p>
+                <div class="flex flex-wrap justify-end gap-2.5">
+                    <button type="button" data-age-cancel class="@Ui.Button("secondary")">Hủy</button>
+                    <a data-age-go href="#" class="@Ui.Button()">Tôi đủ @minAge tuổi, tiếp tục</a>
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
 @section Scripts {
@@ -143,6 +210,19 @@
             var dayOn = day + ' border-brand-500 bg-brand-500 text-on-brand shadow-[0_8px_24px_-10px_rgba(229, 9, 20,.7)]';
             var dayOff = day + ' border-ink-700 text-muted hover:border-ink-600 hover:bg-ink-850 hover:text-cream';
             var requestNo = 0;
+
+            // Hỏi xác nhận độ tuổi trước khi vào chọn ghế phim T13/T16/T18 (danh sách suất tải lại bằng AJAX nên gắn trên document).
+            var $age = $('#age-confirm');
+            $(document).on('click', 'a[data-age-confirm]', function (e) {
+                if (!$age.length) return;
+                e.preventDefault();
+                $age.find('[data-age-go]').attr('href', $(this).attr('href'));
+                $age.css('display', 'flex');
+                $age.find('[data-age-go]').trigger('focus');
+            });
+            $age.on('click', '[data-age-cancel]', function () { $age.hide(); });
+            $age.on('click', function (e) { if (e.target === this) $age.hide(); });
+            $(document).on('keydown', function (e) { if (e.key === 'Escape') $age.hide(); });
 
             $('[data-date]').on('click', function () {
                 var date = $(this).attr('data-date');

@@ -3,6 +3,9 @@
     var coming = Model.Status == "ComingSoon";
     var genres = Model.Genres.ToList();
     var tone = Ui.RatingTone.TryGetValue(Model.AgeRating, out var t) ? t : "outline";
+    var viewerAge = User.AgeOn(Fmt.VnToday);
+    var minAge = AgeGate.MinimumAge(Model.AgeRating);
+    var blocked = viewerAge != null && viewerAge < minAge;
 }
 <div class="group flex flex-col gap-3">
     <div class="lift relative aspect-[2/3] overflow-hidden rounded-xl border border-ink-700 bg-ink-800">
@@ -20,11 +23,21 @@
                 <p class="mb-2 line-clamp-1 text-[11px] text-muted">@string.Join(" · ", genres)</p>
             }
             <div class="pointer-events-auto flex items-center gap-2">
-                <a asp-controller="Movies" asp-action="Details" asp-route-id="@Model.Id" asp-area=""
-                   class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-[12px] font-semibold text-on-brand
-                          transition-colors hover:bg-brand-400">
-                    @Html.Icon("ticket", 12) @(coming ? "Chi tiết" : "Đặt vé")
-                </a>
+                @if (blocked)
+                {
+                    <span aria-disabled="true" title="Phim dành cho khán giả từ đủ @minAge tuổi"
+                          class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-ink-700 px-3 py-1.5 text-[12px] font-semibold text-faint">
+                        @Html.Icon("lock", 12) Chưa đủ tuổi
+                    </span>
+                }
+                else
+                {
+                    <a asp-controller="Movies" asp-action="Details" asp-route-id="@Model.Id" asp-area=""
+                       class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-[12px] font-semibold text-on-brand
+                              transition-colors hover:bg-brand-400">
+                        @Html.Icon("ticket", 12) @(coming ? "Chi tiết" : "Đặt vé")
+                    </a>
+                }
                 @if (!string.IsNullOrEmpty(Model.TrailerUrl))
                 {
                     <button type="button" title="Xem trailer" data-trailer="@Model.TrailerUrl" data-title="@Model.Title"
@@ -37,12 +50,20 @@
         </div>
 
         <div class="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5">
-            <span class="@Ui.Badge(tone)">@Model.AgeRating</span>
+            <span class="@Ui.Badge(tone)" title="@Fmt.Label(Fmt.AgeRatingLabel, Model.AgeRating)">@Model.AgeRating</span>
             @if (coming)
             {
                 <span class="@Ui.Badge("outline", "backdrop-blur")">Sắp chiếu</span>
             }
         </div>
+
+        @if (blocked)
+        {
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5
+                        bg-ink-950/85 py-2 text-[11.5px] font-semibold text-velvet-400 backdrop-blur group-hover:opacity-0">
+                @Html.Icon("lock", 12) Từ @minAge tuổi
+            </div>
+        }
     </div>
 
     <div class="flex flex-col gap-1.5">

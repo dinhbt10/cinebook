@@ -1,6 +1,7 @@
 using CineBook.Application.Abstractions;
 using CineBook.Application.Common;
 using CineBook.Application.Dtos;
+using CineBook.Domain.Common;
 using CineBook.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -77,9 +78,14 @@ public class CheckInService(
                 "Vé vừa được quét ở một máy khác.",
                 ticket.Code, ticket.Seat.Label, info.Title, info.Room, info.StartsAtUtc);
 
-        return new CheckInResponse(true, "CHO_VAO",
-            $"Mời khách vào {info.Room}, ghế {ticket.Seat.Label}.",
-            ticket.Code, ticket.Seat.Label, info.Title, info.Room, info.StartsAtUtc);
+        // Phim T13 trở lên: nhắc nhân viên đối chiếu giấy tờ tùy thân trước khi cho vào (Luật Điện ảnh).
+        var rating = ticket.Booking.Showtime.Movie.AgeRating;
+        var minAge = AgePolicy.MinimumAge(rating);
+        var message = minAge > 0
+            ? $"Phim {rating}: kiểm tra giấy tờ, khách phải đủ {minAge} tuổi. Mời vào {info.Room}, ghế {ticket.Seat.Label}."
+            : $"Mời khách vào {info.Room}, ghế {ticket.Seat.Label}.";
+        return new CheckInResponse(true, "CHO_VAO", message,
+            ticket.Code, ticket.Seat.Label, info.Title, info.Room, info.StartsAtUtc, rating.ToString());
     }
 
     public async Task<CheckInResponse> ScanByCodeAsync(

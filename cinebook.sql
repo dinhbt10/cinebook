@@ -132,6 +132,7 @@ CREATE TABLE "Users" (
     "FullName" character varying(128) NOT NULL,
     "Phone" character varying(20),
     "BirthDate" date,
+    "DataConsentAtUtc" timestamp with time zone,
     "Role" integer NOT NULL,
     "EmailVerified" boolean NOT NULL,
     "IsActive" boolean NOT NULL,

@@ -68,7 +68,7 @@ check("giữ ghế thành công", s==200, f"ghế {picked_labels}, còn {bookA.g
 check("BR-02: đồng hồ đếm ngược ~8 phút", s==200 and 470 <= bookA["secondsLeft"] <= 480, f"{bookA.get('secondsLeft')}s")
 
 print("\n=== 6. BR-01: khách B giành ĐÚNG hai ghế đó — phải bị từ chối ===")
-call("POST","/api/auth/register",{"email":"khachb@gmail.com","password":"123456","fullName":"Trần Thị B","phone":None})
+call("POST","/api/auth/register",{"email":"khachb@gmail.com","password":"123456","fullName":"Trần Thị B","phone":None,"birthDate":"1998-03-10","acceptDataPolicy":True})
 s, b2 = call("POST","/api/auth/login",{"email":"khachb@gmail.com","password":"123456"})
 tokenB = b2["accessToken"]
 s, r = call("POST","/api/bookings/hold",

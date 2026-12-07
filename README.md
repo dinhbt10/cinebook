@@ -41,7 +41,7 @@ export CINEBOOK_DB="Host=...neon.tech;Database=cinebook;Username=...;Password=..
 dotnet build CineBook.sln                      # Build toàn bộ solution
 dotnet run --project src/CineBook.Web          # Chạy ứng dụng MVC (Cổng 5099)
 dotnet watch run --project src/CineBook.Web    # Chạy MVC ở chế độ hot-reload
-dotnet test                                    # Chạy toàn bộ unit test (24 test cases)
+dotnet test                                    # Chạy toàn bộ unit test (39 test cases)
 ```
 
 Tự động tạo file `.sql` khởi tạo CSDL:
@@ -58,7 +58,7 @@ dotnet ef dbcontext script --project src/CineBook.Infrastructure --startup-proje
 | `CineBook.Application` | Service nghiệp vụ: đặt vé, tính giá, voucher, soát vé | Domain |
 | `CineBook.Infrastructure` | `DbContext`, migration, cổng thanh toán (Mock + VNPay), gửi mail | Application |
 | `CineBook.Web` | **ASP.NET Core MVC**: Controllers, Razor Views, Area Admin, Session/Cookies, RESTful APIs, Swagger | Infrastructure |
-| `CineBook.Web.Tests` | 24 Unit tests kiểm thử định dạng, validation, rich text, logic nghệ thuật bìa phim | Web |
+| `CineBook.Web.Tests` | 39 Unit tests kiểm thử định dạng, validation, rich text, bìa phim, phân loại độ tuổi | Web |
 
 ## Ghi chú thiết kế & Điểm nổi bật môn học
 
@@ -73,6 +73,17 @@ dotnet ef dbcontext script --project src/CineBook.Infrastructure --startup-proje
   1. `MockPaymentGateway` (Mặc định bật, hỗ trợ demo/bảo vệ offline không cần mạng, thử nghiệm webhook trùng).
   2. `VnPayGateway` (Cổng VNPay Sandbox qua thẻ ATM, QR Code, thẻ quốc tế).
 
+## Tuân thủ pháp luật
+
+| Quy định | Cách hệ thống đáp ứng |
+|---|---|
+| **Luật Điện ảnh 2022** — phân loại phim P / K / T13 / T16 / T18 | Ngày sinh bắt buộc khi đăng ký. Danh sách phim vẫn hiển thị **mọi phim kèm nhãn độ tuổi** (giống CGV, Lotte, Galaxy), nhưng tài khoản chưa đủ tuổi thì phim bị gắn nhãn khóa và nút đặt vé bị vô hiệu. Phim T13 trở lên hiện hộp xác nhận độ tuổi trước khi chọn ghế. Server chặn thật trong `BookingService.CheckAudience` (cả web lẫn REST API, mã `AGE_RESTRICTED`). Khi soát vé, nhân viên được nhắc kiểm tra giấy tờ. |
+| Giờ chiếu cho trẻ em | Khán giả dưới 13 tuổi chỉ đặt được suất kết thúc trước 22h, dưới 16 tuổi trước 23h (mã `AGE_CURFEW`). |
+| **Luật Bảo vệ dữ liệu cá nhân 2025** | Đăng ký bắt buộc tick đồng ý chính sách (`/Home/Privacy`), thời điểm đồng ý lưu ở `Users.DataConsentAtUtc`. Ngày sinh chỉ khai một lần, không tự sửa được. |
+| **Luật Giao dịch điện tử** | Lưu lịch sử đơn, giao dịch, webhook thanh toán và vé điện tử có chữ ký QR. |
+
+Quy tắc tuổi nằm ở `src/CineBook.Domain/Common/AgePolicy.cs`, unit test ở `tests/CineBook.Web.Tests/AgePolicyTests.cs`.
+
 ## Tài khoản mẫu
 
 Dữ liệu mẫu khởi tạo sẵn 4 vai trò, mật khẩu mặc định đều là `123456`:
@@ -83,6 +94,8 @@ Dữ liệu mẫu khởi tạo sẵn 4 vai trò, mật khẩu mặc định đ�
 | `manager@cinebook.vn` | Quản lý rạp | Chỉ thấy dữ liệu rạp Cầu Giấy |
 | `staff@cinebook.vn` | Nhân viên rạp | Soát vé QR tại `/CheckIn` |
 | `khach@gmail.com` | Khách hàng | Chọn ghế, mua vé, lưu voucher, tải ảnh vé |
+| `be@gmail.com` | Khách hàng 10 tuổi | Demo chặn phim T13/T16/T18 và suất kết thúc sau 22h |
+| `teen@gmail.com` | Khách hàng 14 tuổi | Demo xem được T13, bị chặn T16/T18 và suất kết thúc sau 23h |
 
 Mã giảm giá có sẵn: `CHAOBAN` (giảm 20%, tối đa 50.000đ) và `THU3VUI` (giảm 30.000đ).
 

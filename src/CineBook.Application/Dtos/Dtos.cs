@@ -2,10 +2,12 @@ using CineBook.Domain.Enums;
 
 namespace CineBook.Application.Dtos;
 
-public record RegisterRequest(string Email, string Password, string FullName, string? Phone);
+public record RegisterRequest(string Email, string Password, string FullName, string? Phone,
+    DateOnly? BirthDate = null, bool AcceptDataPolicy = false);
 public record LoginRequest(string Email, string Password);
 public record AuthResponse(string AccessToken, DateTime ExpiresAtUtc, UserDto User);
-public record UserDto(Guid Id, string Email, string FullName, string? Phone, string Role, Guid? CinemaId);
+public record UserDto(Guid Id, string Email, string FullName, string? Phone, string Role, Guid? CinemaId,
+    DateOnly? BirthDate = null);
 
 public record MovieListItemDto(Guid Id, string Title, int DurationMinutes, string AgeRating,
     string? PosterUrl, string? BackdropUrl, string? TrailerUrl,
@@ -70,7 +72,8 @@ public record TicketDto(Guid Id, string Code, string QrPayload, string SeatLabel
 
 public record CheckInRequest(string QrPayload);
 public record CheckInResponse(bool Allowed, string Verdict, string Message,
-    string? TicketCode, string? SeatLabel, string? MovieTitle, string? RoomName, DateTime? StartsAtUtc);
+    string? TicketCode, string? SeatLabel, string? MovieTitle, string? RoomName, DateTime? StartsAtUtc,
+    string? AgeRating = null);
 
 public record ComboDto(Guid Id, string Name, string? Description, decimal Price, string? ImageUrl);
 public record PromotionDto(Guid Id, string Code, string Name, string DiscountType,

@@ -1,0 +1,36 @@
+@model AgeGateViewModel
+@{
+    var rating = Model.AgeRating.ToString();
+    var tone = Ui.RatingTone.TryGetValue(rating, out var t) ? t : "outline";
+    var back = Url.Action("Index", "Booking", new { id = Model.ShowtimeId });
+}
+<div class="mx-auto max-w-md px-4 py-16">
+    <div class="mb-6 text-center">
+        @Html.Icon("calendar-days", 38, "mx-auto mb-4 text-brand-500")
+        <h1 class="mb-2 font-display text-2xl font-extrabold">Xác nhận ngày sinh</h1>
+        <p class="text-sm text-faint">
+            <strong class="text-cream">@Model.MovieTitle</strong> là phim
+            <span class="@Ui.Badge(tone)">@rating</span>.
+            @CineBook.Domain.Common.AgePolicy.Describe(Model.AgeRating)
+        </p>
+    </div>
+
+    <div class="surface p-6">
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <div class="@Ui.ErrorNote mb-4" role="alert">@Model.Error</div>
+        }
+        <form asp-controller="Account" asp-action="SetBirthDate" asp-route-next="@back" method="post" data-loading class="flex flex-col gap-4">
+            <label class="flex flex-col gap-1.5">
+                <span class="@Ui.Label">Ngày sinh của bạn</span>
+                <input type="date" name="BirthDate" required max="@Fmt.Iso(Fmt.VnToday)" class="@Ui.Input()" />
+                <span class="@Ui.Hint">Ngày sinh chỉ khai báo một lần và không tự sửa được. Khi soát vé, rạp có thể yêu cầu xuất trình CCCD hoặc giấy tờ tùy thân.</span>
+            </label>
+            <button type="submit" class="@Ui.Button("primary", "lg")">Xác nhận và tiếp tục</button>
+        </form>
+    </div>
+
+    <p class="mt-5 text-center text-[13px]">
+        <a asp-controller="Movies" asp-action="Details" asp-route-id="@Model.MovieId" class="text-faint hover:text-cream">Quay lại trang phim</a>
+    </p>
+</div>

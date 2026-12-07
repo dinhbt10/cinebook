@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using CineBook.Application.Dtos;
 using CineBook.Application.Services;
+using CineBook.Web.Common;
 using CineBook.Web.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -67,7 +69,8 @@ public class AccountController : Controller
 
         var phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone;
         var result = await _auth.RegisterAsync(
-            new RegisterRequest(model.Email, model.Password, model.FullName, phone));
+            new RegisterRequest(model.Email, model.Password, model.FullName, phone,
+                model.BirthDate, model.AcceptDataPolicy));
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
@@ -75,6 +78,23 @@ public class AccountController : Controller
         }
 
         await SignInAsync(result.Value!.User);
+        return RedirectToAction("Index", "Home");
+    }
+
+    // Khai ngày sinh một lần cho tài khoản cũ chưa có, để đặt vé phim giới hạn độ tuổi.
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetBirthDate(BirthDateViewModel model, string? next)
+    {
+        var result = await _auth.SetBirthDateAsync(User.UserId(), model.BirthDate);
+        if (result.Succeeded)
+            await SignInAsync(result.Value!);
+        else
+            TempData["Error"] = result.Error;
+
+        if (!string.IsNullOrEmpty(next) && Url.IsLocalUrl(next))
+            return Redirect(next);
         return RedirectToAction("Index", "Home");
     }
 
@@ -101,6 +121,8 @@ public class AccountController : Controller
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role),
         };
+        if (user.BirthDate != null)
+            claims.Add(new Claim(ApiExtensions.BirthDateClaim, user.BirthDate.Value.ToString("yyyy-MM-dd")));
         if (user.CinemaId != null)
             claims.Add(new Claim("cinema_id", user.CinemaId.Value.ToString()));
 

@@ -1,6 +1,8 @@
 @model List<ShowtimeListItemDto>
 @{
     var byCinema = Model.GroupBy(s => s.CinemaName).ToList();
+    var rating = ViewData["AgeRating"] as string ?? "P";
+    var minAge = AgeGate.MinimumAge(rating);
 }
 @if (byCinema.Count == 0)
 {
@@ -27,7 +29,19 @@ else
                     @foreach (var s in cinema)
                     {
                         var almostFull = s.AvailableSeats <= s.TotalSeats * 0.15;
+                        var blockReason = AgeGate.BlockReason(User, rating, s.StartsAtUtc, s.EndsAtUtc);
+                        if (blockReason != null)
+                        {
+                            <div aria-disabled="true" title="Không đặt được với độ tuổi của tài khoản: @blockReason"
+                                 class="flex min-w-36 cursor-not-allowed flex-col gap-1 rounded-xl border border-dashed border-ink-700 px-4 py-3 opacity-60">
+                                <span class="font-display text-xl font-bold leading-none tabular text-faint line-through">@Fmt.Time(s.StartsAtUtc)</span>
+                                <span class="text-[11px] text-faint">@s.RoomName<!----> · <!---->@Fmt.Label(Fmt.RoomTypeLabel, s.RoomType)</span>
+                                <span class="flex items-center gap-1 text-[11px] font-medium text-velvet-400">@Html.Icon("lock", 11) @blockReason</span>
+                            </div>
+                            continue;
+                        }
                         <a asp-controller="Booking" asp-action="Index" asp-route-id="@s.Id"
+                           data-age-confirm="@(minAge > 0 ? rating : null)"
                            class="lift group flex min-w-36 flex-col gap-1 rounded-xl border border-ink-600 bg-ink-900 px-4 py-3
                                   hover:border-brand-500">
                             <span class="font-display text-xl font-bold leading-none tabular transition-colors group-hover:text-brand-400">@Fmt.Time(s.StartsAtUtc)</span>

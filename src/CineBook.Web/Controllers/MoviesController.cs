@@ -69,12 +69,15 @@ public class MoviesController : Controller
         model.Days = Enumerable.Range(0, 7).Select(i => today.AddDays(i)).ToList();
         model.Showtimes = (await _showtimes.SearchAsync(id, null, today)).ToList();
         ViewBag.Notice = TempData["Notice"];
+        ViewData["AgeRating"] = model.Movie.AgeRating;
         return View(model);
     }
 
     public async Task<IActionResult> Showtimes(Guid id, DateOnly date)
     {
         var showtimes = await _showtimes.SearchAsync(id, null, date);
+        ViewData["AgeRating"] = await _context.Movies.Where(m => m.Id == id)
+            .Select(m => m.AgeRating.ToString()).FirstOrDefaultAsync();
         return PartialView("_Showtimes", showtimes.ToList());
     }
 
