@@ -16,13 +16,24 @@ public class VnPayOptions
 {
     public const string SectionName = "Payment:VnPay";
 
-    public string TmnCode { get; set; } = string.Empty;
+    private string _tmnCode = string.Empty;
+    private string _hashSecret = string.Empty;
 
-    public string HashSecret { get; set; } = string.Empty;
+    public string TmnCode
+    {
+        get => _tmnCode;
+        set => _tmnCode = value?.Trim() ?? string.Empty;
+    }
 
-    public string PayUrl { get; set; } = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+    public string HashSecret
+    {
+        get => _hashSecret;
+        set => _hashSecret = value?.Trim() ?? string.Empty;
+    }
 
-    public string ApiUrl { get; set; } = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
+    public string PayUrl { get; set; } = "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
+
+    public string ApiUrl { get; set; } = "https://sandbox.vnpaytest.vn/merchant_webapi/api/transaction";
 
     public string? PublicBaseUrl { get; set; }
 

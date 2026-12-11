@@ -102,6 +102,9 @@ Nếu bạn sử dụng cổng thanh toán VNPay thật:
 2. Đăng ký URL trên trang Sandbox VNPay:
    - **Return URL**: `https://<ten-app>.onrender.com/api/payments/vnpay-return`
    - **IPN URL**: `https://<ten-app>.onrender.com/api/payments/vnpay-ipn`
+3. Merchant sandbox đăng ký mới dùng tên miền `sandbox.vnpaytest.vn` (code đã mặc định sẵn).
+   Nếu email VNPay ghi tên miền khác, đặt thêm `Payment__VnPay__PayUrl` và `Payment__VnPay__ApiUrl` theo email.
+   Dùng sai tên miền sẽ bị lỗi **code 71 – "Website này chưa được phê duyệt"**.
 
 ---
 
